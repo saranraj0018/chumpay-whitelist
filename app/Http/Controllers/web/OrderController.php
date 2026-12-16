@@ -603,6 +603,18 @@ class OrderController extends Controller
             $saveResponse = $this->saveOrder($saveReq);
             $saveData = json_decode($saveResponse->getContent(), true);
 
+            if (($saveData['status'] ?? null) !== 200) {
+                Log::error('Order save failed after successful payment', [
+                    'order_id' => $orderId,
+                    'reason' => $saveData['message'] ?? 'unknown',
+                ]);
+
+                return redirect('/shop/delivery?step=3')->with(
+                    'error',
+                    "Your payment was received but we could not place your order. Please contact support with payment reference {$orderId}. Do not pay again."
+                );
+            }
+
             if ($paymentRow->is_buy_now) {
                 $cartKey = 'cart_'.$paymentRow->user_id;
                 $cartItems = Cache::get($cartKey, []);
@@ -618,15 +630,6 @@ class OrderController extends Controller
                 }));
                 Cache::put($cartKey, $remaining, now()->addDays(7));
             }
-
-            if (($saveData['status'] ?? null) === 200) {
-                return redirect('/shop/delivery?step=4');
-            }
-
-            Log::error('Order save failed after successful payment', [
-                'order_id' => $orderId,
-                'reason' => $saveData['message'] ?? 'unknown',
-            ]);
 
             return redirect('/shop/delivery?step=4');
         }

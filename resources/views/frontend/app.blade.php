@@ -191,6 +191,13 @@
             badge.classList.toggle("hidden", next <= 0);
         }
     </script>
+    @if (session('error'))
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            showToast(@json(session('error')), 'error');
+        });
+    </script>
+    @endif
 </body>
 
 </html>
