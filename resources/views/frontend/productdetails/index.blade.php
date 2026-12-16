@@ -38,6 +38,10 @@ $sizeList->push([
 // color are collected here only for building the pickers; the actual
 // variant_id for a chosen pair is resolved client-side from $variantMatrix.
 foreach ($product->product_variant as $variant) {
+// Must match ShopController's size_id: a "size" attribute wins, otherwise
+// the variant's non-color primary attribute (e.g. Pieces) fills that slot.
+$sizeOption = null;
+$primaryOption = null;
 foreach ($variant->variantValues as $val) {
 $attrName = strtolower(optional($val->attribute_value?->get_attribute)->name ?? '');
 $value = $val->attribute_value->value ?? null;
@@ -52,11 +56,19 @@ $colorList->push([
 'attr_value_id' => $val->attribute_value_id ?? null,
 ]);
 } elseif ($attrName === 'size') {
-$sizeList->push([
+$sizeOption = [
 'value' => $value,
 'attr_value_id' => $val->attribute_value_id ?? null,
-]);
+];
+} elseif ($val->attribute_id == $variant->pri_attribute_id) {
+$primaryOption = [
+'value' => $value,
+'attr_value_id' => $val->attribute_value_id ?? null,
+];
 }
+}
+if ($sizeOption ?? $primaryOption) {
+$sizeList->push($sizeOption ?? $primaryOption);
 }
 }
 }

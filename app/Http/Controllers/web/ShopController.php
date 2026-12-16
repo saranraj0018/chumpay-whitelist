@@ -134,10 +134,14 @@ class ShopController extends Controller
         // the UI resolve the exact variant_id for whatever pair is selected.
         $variantMatrix = $product->product_variant->map(function ($variant) {
             $attrs = [];
+            $primaryValueId = null;
             foreach ($variant->variantValues as $val) {
                 $name = strtolower(optional($val->attribute_value?->get_attribute)->name ?? '');
                 if (!$name || !$val->attribute_value) continue;
                 $attrs[$name] = $val->attribute_value_id;
+                if ($val->attribute_id == $variant->pri_attribute_id && !in_array($name, ['color', 'colour'])) {
+                    $primaryValueId = $val->attribute_value_id;
+                }
             }
 
             $regular = (float) ($variant->regular_price ?? 0);
@@ -146,7 +150,8 @@ class ShopController extends Controller
 
             return [
                 'variant_id' => $variant->id,
-                'size_id'    => $attrs['size'] ?? null,
+                // Non-"size" primary attributes (e.g. Pieces) use the size picker slot.
+                'size_id'    => $attrs['size'] ?? $primaryValueId,
                 'color_id'   => $attrs['color'] ?? ($attrs['colour'] ?? null),
                 'stock'      => (int) ($variant->stock ?? 0),
                 'price'      => $price,
